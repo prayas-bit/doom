@@ -179,6 +179,15 @@ class RuleTracker:
         self.wall_p1 = geo.p1[wall_mask].copy()
         self.wall_p2 = geo.p2[wall_mask].copy()
 
+        all_pts = np.concatenate([geo.p1, geo.p2], axis=0) if len(geo.p1) else np.array([[px, py]], np.float64)
+        map_xmin, map_ymin = float(all_pts[:, 0].min()) - _GRID, float(all_pts[:, 1].min()) - _GRID
+        map_xmax, map_ymax = float(all_pts[:, 0].max()) + _GRID, float(all_pts[:, 1].max()) + _GRID
+        if len(self.wall_p1):
+            w_xmin = np.minimum(self.wall_p1[:, 0], self.wall_p2[:, 0])
+            w_xmax = np.maximum(self.wall_p1[:, 0], self.wall_p2[:, 0])
+            w_ymin = np.minimum(self.wall_p1[:, 1], self.wall_p2[:, 1])
+            w_ymax = np.maximum(self.wall_p1[:, 1], self.wall_p2[:, 1])
+
         sec_lines = mapinfo.sector_lines()
         for sid, lock in mapinfo.door_sectors.items():
             segs = sec_lines.get(sid)
@@ -201,19 +210,36 @@ class RuleTracker:
         start = _to_cell(px, py)
         walkable: set[tuple[int, int]] = {start}
         q = deque([start])
+        max_cells = 15000
         while q:
             c = q.popleft()
             cx, cy = _cell_center(c)
             origin = np.array([cx, cy], np.float64)
-            nbrs = [(c[0] + dx, c[1] + dy) for dx, dy in _DIRS_4]
+            nbrs = [
+                (c[0] + dx, c[1] + dy)
+                for dx, dy in _DIRS_4
+                if map_xmin <= (c[0] + dx + 0.5) * _GRID <= map_xmax
+                and map_ymin <= (c[1] + dy + 0.5) * _GRID <= map_ymax
+            ]
+            if not nbrs:
+                self.adj_edges[c] = []
+                continue
             targets = np.array([_cell_center(n) for n in nbrs], np.float64)
-            blocked = _segments_blocked(origin, targets, self.wall_p1, self.wall_p2)
+            if len(self.wall_p1):
+                local = (w_xmax >= cx - _GRID) & (w_xmin <= cx + _GRID) & (w_ymax >= cy - _GRID) & (w_ymin <= cy + _GRID)
+                blocked = (
+                    _segments_blocked(origin, targets, self.wall_p1[local], self.wall_p2[local])
+                    if np.any(local)
+                    else np.zeros(len(nbrs), dtype=bool)
+                )
+            else:
+                blocked = np.zeros(len(nbrs), dtype=bool)
             adj: list[tuple[int, int]] = []
             for n, is_blk in zip(nbrs, blocked):
                 if is_blk:
                     continue
                 adj.append(n)
-                if n not in walkable:
+                if n not in walkable and len(walkable) < max_cells:
                     walkable.add(n)
                     q.append(n)
             self.adj_edges[c] = adj
