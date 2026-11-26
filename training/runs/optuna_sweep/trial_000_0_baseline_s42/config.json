@@ -1,0 +1,10 @@
+{
+  "config_name": "0_baseline",
+  "seed": 42,
+  "total_steps": 163840,
+  "use_memory": false,
+  "lr": 0.0003,
+  "ent_coef": 0.015,
+  "hidden_dim": 128,
+  "seq_len": 32
+}

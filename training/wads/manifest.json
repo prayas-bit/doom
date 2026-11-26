@@ -1,0 +1,290 @@
+[
+  {
+    "name": "train_arena_00",
+    "family": "arena_combat",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_arena_00.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_branch_00",
+    "family": "corridor_branch",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_branch_00.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_key_t_00",
+    "family": "key_door_t",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_key_t_00.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "train_gauntlet_00",
+    "family": "gauntlet_loop",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_gauntlet_00.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2800
+  },
+  {
+    "name": "train_arena_01",
+    "family": "arena_combat",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_arena_01.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_branch_01",
+    "family": "corridor_branch",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_branch_01.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_key_t_01",
+    "family": "key_door_t",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_key_t_01.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "train_gauntlet_01",
+    "family": "gauntlet_loop",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_gauntlet_01.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2800
+  },
+  {
+    "name": "train_arena_02",
+    "family": "arena_combat",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_arena_02.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_branch_02",
+    "family": "corridor_branch",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_branch_02.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_key_t_02",
+    "family": "key_door_t",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_key_t_02.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "train_gauntlet_02",
+    "family": "gauntlet_loop",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_gauntlet_02.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2800
+  },
+  {
+    "name": "train_arena_03",
+    "family": "arena_combat",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_arena_03.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_branch_03",
+    "family": "corridor_branch",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_branch_03.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_key_t_03",
+    "family": "key_door_t",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_key_t_03.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "train_gauntlet_03",
+    "family": "gauntlet_loop",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_gauntlet_03.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2800
+  },
+  {
+    "name": "train_arena_04",
+    "family": "arena_combat",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_arena_04.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_branch_04",
+    "family": "corridor_branch",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_branch_04.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_key_t_04",
+    "family": "key_door_t",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_key_t_04.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "train_gauntlet_04",
+    "family": "gauntlet_loop",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_gauntlet_04.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2800
+  },
+  {
+    "name": "train_arena_05",
+    "family": "arena_combat",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_arena_05.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_branch_05",
+    "family": "corridor_branch",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_branch_05.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "train_key_t_05",
+    "family": "key_door_t",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_key_t_05.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "train_gauntlet_05",
+    "family": "gauntlet_loop",
+    "split": "train",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/train_gauntlet_05.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2800
+  },
+  {
+    "name": "heldout_arena_00",
+    "family": "heldout_cross_arena",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_arena_00.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "heldout_maze_00",
+    "family": "heldout_s_maze",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_maze_00.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "heldout_backtrack_00",
+    "family": "heldout_key_backtrack",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_backtrack_00.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "heldout_gauntlet_00",
+    "family": "heldout_l_gauntlet",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_gauntlet_00.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2800
+  },
+  {
+    "name": "heldout_arena_01",
+    "family": "heldout_cross_arena",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_arena_01.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "heldout_maze_01",
+    "family": "heldout_s_maze",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_maze_01.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "heldout_backtrack_01",
+    "family": "heldout_key_backtrack",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_backtrack_01.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "heldout_gauntlet_01",
+    "family": "heldout_l_gauntlet",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_gauntlet_01.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2800
+  },
+  {
+    "name": "heldout_arena_02",
+    "family": "heldout_cross_arena",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_arena_02.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2100
+  },
+  {
+    "name": "heldout_maze_02",
+    "family": "heldout_s_maze",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_maze_02.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "heldout_backtrack_02",
+    "family": "heldout_key_backtrack",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_backtrack_02.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2400
+  },
+  {
+    "name": "heldout_gauntlet_02",
+    "family": "heldout_l_gauntlet",
+    "split": "heldout",
+    "wad": "/home/shivam/Documents/Doommaxxing/training/wads/heldout_gauntlet_02.wad",
+    "map_name": "MAP01",
+    "episode_ticks": 2800
+  }
+]
