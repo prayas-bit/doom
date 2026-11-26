@@ -32,6 +32,8 @@ def evaluate_policy(
     device: str = "cpu",
     seeds_per_map: int = 2,
     deterministic: bool = False,
+    action_mode: str = "bernoulli",
+    mask_weapon_switch: bool = False,
 ) -> dict:
     policy.eval()
     results = []
@@ -64,10 +66,14 @@ def evaluate_policy(
                         t0 = time.perf_counter()
                         t_obs = obs_to_tensors(obs, device)
                         logits, _, state = policy.forward_step(t_obs, state)
-                        if deterministic:
-                            act = (logits[0] > 0.0).to(torch.int8).cpu().numpy()
-                        else:
-                            act = torch.bernoulli(torch.sigmoid(logits[0])).to(torch.int8).cpu().numpy()
+                        w_mask = (t_obs["vitals"][0, 3] <= 0.5) if mask_weapon_switch else None
+                        act_t, _, _ = policy.sample_action(
+                            logits[0],
+                            action_mode=action_mode,
+                            deterministic=deterministic,
+                            weapon_switch_allowed=w_mask,
+                        )
+                        act = act_t.to(torch.int8).cpu().numpy()
                         latencies_ms.append((time.perf_counter() - t0) * 1000.0)
 
                         obs, _, term, trunc, _ = env.step(act)
@@ -139,8 +145,22 @@ if __name__ == "__main__":
 
     ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=False)
     cfg = ckpt.get("config", {})
-    policy = DoomPolicy(use_memory=cfg.get("use_memory", True))
+    policy = DoomPolicy(
+        hidden_dim=int(cfg.get("hidden_dim", 128)),
+        scene_dim=int(cfg.get("scene_dim", 128)),
+        num_slots=int(cfg.get("num_slots", 16)),
+        mem_dim=int(cfg.get("mem_dim", 64)),
+        use_memory=cfg.get("use_memory", True),
+        angular_rays=bool(cfg.get("angular_rays", False)),
+    )
     policy.load_state_dict(ckpt["model_state"])
     manifest = [m for m in json.load(open(args.manifest)) if m["split"] == args.split]
-    metrics = evaluate_policy(policy, manifest, device="cpu", seeds_per_map=args.seeds)
+    metrics = evaluate_policy(
+        policy,
+        manifest,
+        device="cpu",
+        seeds_per_map=args.seeds,
+        action_mode=cfg.get("action_mode", "bernoulli"),
+        mask_weapon_switch=cfg.get("mask_weapon_switch", False),
+    )
     print(json.dumps(metrics, indent=2))

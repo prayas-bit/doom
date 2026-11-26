@@ -28,9 +28,10 @@ def _worker(pipe, map_entries: list[dict], seed: int) -> None:
     shaper = EpisodeRewardShaper()
     cur_env = None
     cur_entry = None
+    cur_obs_packed = None
 
     def pick_env():
-        nonlocal cur_env, cur_entry
+        nonlocal cur_env, cur_entry, cur_obs_packed
         cur_entry = rng.choice(map_entries)
         key = cur_entry["wad"]
         if key not in envs:
@@ -43,7 +44,8 @@ def _worker(pipe, map_entries: list[dict], seed: int) -> None:
         cur_env = envs[key]
         obs, _ = cur_env.reset(seed=rng.randint(0, 2**30))
         shaper.reset(cur_env.privileged_state())
-        return _pack_obs(obs)
+        cur_obs_packed = _pack_obs(obs)
+        return cur_obs_packed
 
     try:
         while True:
@@ -53,7 +55,7 @@ def _worker(pipe, map_entries: list[dict], seed: int) -> None:
             elif cmd == "step":
                 obs, _, term, trunc, info = cur_env.step(data)
                 priv = cur_env.privileged_state()
-                rew, _ = shaper.shape(priv, term, trunc)
+                rew, _ = shaper.shape(priv, term, trunc, obs_before=cur_obs_packed, action=data)
                 done = bool(term or trunc)
                 ep_info = None
                 if done:
@@ -69,6 +71,7 @@ def _worker(pipe, map_entries: list[dict], seed: int) -> None:
                     obs_packed = pick_env()
                 else:
                     obs_packed = _pack_obs(obs)
+                    cur_obs_packed = obs_packed
                 pipe.send((obs_packed, rew, done, ep_info))
             elif cmd == "close":
                 for e in envs.values():

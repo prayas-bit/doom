@@ -1,0 +1,166 @@
+{
+  "paired_outcomes": {
+    "only_A_exited": 2,
+    "only_B_exited": 7,
+    "both_exited": 7,
+    "neither_exited": 20
+  },
+  "by_mode": {
+    "A_bernoulli": {
+      "episodes": 36,
+      "exits": 9,
+      "exit_rate": 0.25,
+      "died": 20,
+      "survival_rate": 0.4444444444444444,
+      "timeout": 7,
+      "mean_keys": 0.3888888888888889,
+      "mean_doors": 1.0,
+      "mean_locked_unlocked": 0.2222222222222222,
+      "key_pickup_episodes": 14,
+      "unlock_after_key_in_locked_maps": "8/14",
+      "mean_kills": 0.5833333333333334,
+      "mean_damage": 76.44444444444444,
+      "mean_cells": 29.97222222222222,
+      "total_steps": 11756,
+      "conflict_steps": 6456,
+      "conflict_rate": 0.5491663831235114,
+      "near_wall_stalls": 1025,
+      "near_wall_steps": 6307,
+      "near_wall_stall_rate": 0.1625178373236087,
+      "raw_p_fwd_near_wall": 0.6522287012987014,
+      "raw_p_fwd_clear": 0.7354156976744186,
+      "eff_act_fwd_near_wall": 0.6564213564213565,
+      "eff_act_fwd_clear": 0.7209302325581395,
+      "weapon_presses": 5074,
+      "weapon_press_rate": 0.4316093909493025,
+      "confirmed_weapon_changes": 2095,
+      "confirmed_weapon_change_rate": 0.1782068730860837,
+      "lat_mean_ms": 1.3986666666666663,
+      "lat_p95_ms": 1.7931388888888888,
+      "r_total_mean": 2.3952222222222224
+    },
+    "B_pair_cond": {
+      "episodes": 36,
+      "exits": 14,
+      "exit_rate": 0.3888888888888889,
+      "died": 19,
+      "survival_rate": 0.4722222222222222,
+      "timeout": 3,
+      "mean_keys": 0.4722222222222222,
+      "mean_doors": 1.2222222222222223,
+      "mean_locked_unlocked": 0.25,
+      "key_pickup_episodes": 17,
+      "unlock_after_key_in_locked_maps": "9/17",
+      "mean_kills": 0.5833333333333334,
+      "mean_damage": 71.61111111111111,
+      "mean_cells": 31.583333333333332,
+      "total_steps": 10752,
+      "conflict_steps": 0,
+      "conflict_rate": 0.0,
+      "near_wall_stalls": 894,
+      "near_wall_steps": 6212,
+      "near_wall_stall_rate": 0.143915003219575,
+      "raw_p_fwd_near_wall": 0.6662939001310234,
+      "raw_p_fwd_clear": 0.7673978313253013,
+      "eff_act_fwd_near_wall": 0.6067841024894454,
+      "eff_act_fwd_clear": 0.7301204819277108,
+      "weapon_presses": 4687,
+      "weapon_press_rate": 0.43591889880952384,
+      "confirmed_weapon_changes": 1894,
+      "confirmed_weapon_change_rate": 0.1761532738095238,
+      "lat_mean_ms": 1.7140833333333334,
+      "lat_p95_ms": 2.141166666666667,
+      "r_total_mean": 3.622388888888888
+    }
+  },
+  "by_family": {
+    "heldout_cross_arena": {
+      "A_bernoulli": {
+        "episodes": 9,
+        "exits": 2,
+        "died": 7,
+        "keys": 0,
+        "locked_unlocked": 0,
+        "kills": 10,
+        "mean_dmg": 95.77777777777777,
+        "mean_cells": 30.22222222222222
+      },
+      "B_pair_cond": {
+        "episodes": 9,
+        "exits": 2,
+        "died": 7,
+        "keys": 0,
+        "locked_unlocked": 0,
+        "kills": 7,
+        "mean_dmg": 96.77777777777777,
+        "mean_cells": 23.88888888888889
+      }
+    },
+    "heldout_key_backtrack": {
+      "A_bernoulli": {
+        "episodes": 9,
+        "exits": 5,
+        "died": 1,
+        "keys": 9,
+        "locked_unlocked": 8,
+        "kills": 0,
+        "mean_dmg": 33.666666666666664,
+        "mean_cells": 39.111111111111114
+      },
+      "B_pair_cond": {
+        "episodes": 9,
+        "exits": 9,
+        "died": 0,
+        "keys": 9,
+        "locked_unlocked": 9,
+        "kills": 0,
+        "mean_dmg": 16.0,
+        "mean_cells": 39.333333333333336
+      }
+    },
+    "heldout_l_gauntlet": {
+      "A_bernoulli": {
+        "episodes": 9,
+        "exits": 2,
+        "died": 7,
+        "keys": 5,
+        "locked_unlocked": 0,
+        "kills": 2,
+        "mean_dmg": 91.33333333333333,
+        "mean_cells": 27.555555555555557
+      },
+      "B_pair_cond": {
+        "episodes": 9,
+        "exits": 3,
+        "died": 6,
+        "keys": 8,
+        "locked_unlocked": 0,
+        "kills": 6,
+        "mean_dmg": 80.33333333333333,
+        "mean_cells": 38.111111111111114
+      }
+    },
+    "heldout_s_maze": {
+      "A_bernoulli": {
+        "episodes": 9,
+        "exits": 0,
+        "died": 5,
+        "keys": 0,
+        "locked_unlocked": 0,
+        "kills": 9,
+        "mean_dmg": 85.0,
+        "mean_cells": 23.0
+      },
+      "B_pair_cond": {
+        "episodes": 9,
+        "exits": 0,
+        "died": 6,
+        "keys": 0,
+        "locked_unlocked": 0,
+        "kills": 8,
+        "mean_dmg": 93.33333333333333,
+        "mean_cells": 25.0
+      }
+    }
+  }
+}

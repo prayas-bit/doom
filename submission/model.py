@@ -109,7 +109,7 @@ class LandmarkMemory(nn.Module):
 
 
 class DoomPolicy(nn.Module):
-    """Spatial actor-critic: circular 1D-CNN rays + masked entity attention + vitals MLP + GRU + optional landmark memory."""
+    """Spatial actor-critic: angular-preserving 1D-CNN rays + masked entity attention + vitals MLP + GRU."""
 
     def __init__(
         self,
@@ -118,6 +118,7 @@ class DoomPolicy(nn.Module):
         num_slots: int = 16,
         mem_dim: int = 64,
         use_memory: bool = True,
+        angular_rays: bool = False,
     ):
         super().__init__()
         self.hidden_dim = hidden_dim
@@ -125,20 +126,37 @@ class DoomPolicy(nn.Module):
         self.num_slots = num_slots
         self.mem_dim = mem_dim
         self.use_memory = use_memory
+        self.angular_rays = angular_rays
 
         self.register_buffer("vitals_scale", torch.tensor(VITALS_SCALE, dtype=torch.float32))
 
         # 1. Rays encoder: hit_type embedding + distance -> circular 1D CNN
         self.ray_type_emb = nn.Embedding(NUM_RAY_HIT_TYPES, 12)
-        self.ray_cnn = nn.Sequential(
-            nn.Conv1d(13, 32, kernel_size=5, padding=2, padding_mode="circular"),
-            nn.SiLU(),
-            nn.Conv1d(32, 48, kernel_size=5, stride=2, padding=2, padding_mode="circular"),
-            nn.SiLU(),
-            nn.Conv1d(48, 64, kernel_size=3, stride=2, padding=1, padding_mode="circular"),
-            nn.SiLU(),
-        )
-        self.ray_proj = nn.Linear(128, 64)  # mean + max pool -> 64
+        if self.angular_rays:
+            # Preserve 8 angular sectors around 360 deg + 3 front-center rays for aiming/door alignment
+            self.ray_cnn = nn.Sequential(
+                nn.Conv1d(13, 24, kernel_size=5, padding=2, padding_mode="circular"),
+                nn.SiLU(),
+                nn.Conv1d(24, 32, kernel_size=5, stride=2, padding=2, padding_mode="circular"),  # -> 32
+                nn.SiLU(),
+                nn.Conv1d(32, 24, kernel_size=3, stride=2, padding=1, padding_mode="circular"),  # -> 16
+                nn.SiLU(),
+                nn.Conv1d(24, 16, kernel_size=3, stride=2, padding=1, padding_mode="circular"),  # -> 8
+                nn.SiLU(),
+            )
+            self.ray_proj = nn.Linear(16 * 8 + 13 * 3, 80)
+            ray_out_dim = 80
+        else:
+            self.ray_cnn = nn.Sequential(
+                nn.Conv1d(13, 32, kernel_size=5, padding=2, padding_mode="circular"),
+                nn.SiLU(),
+                nn.Conv1d(32, 48, kernel_size=5, stride=2, padding=2, padding_mode="circular"),
+                nn.SiLU(),
+                nn.Conv1d(48, 64, kernel_size=3, stride=2, padding=1, padding_mode="circular"),
+                nn.SiLU(),
+            )
+            self.ray_proj = nn.Linear(128, 64)  # mean + max pool -> 64
+            ray_out_dim = 64
 
         # 2. Visible entities encoder: masked attention handling zero entities
         self.ent_type_emb = nn.Embedding(NUM_ENTITY_TYPES, 12)
@@ -148,7 +166,8 @@ class DoomPolicy(nn.Module):
             nn.Linear(48, 48),
             nn.SiLU(),
         )
-        self.ent_attn = nn.Linear(48, 1)
+        self.ent_attn = nn.Linear(48, 2 if self.angular_rays else 1)
+        ent_out_dim = 96 + (ENTITY_FEAT_DIM + 12) if self.angular_rays else 48
 
         # 3. Vitals encoder
         self.vitals_mlp = nn.Sequential(
@@ -160,7 +179,7 @@ class DoomPolicy(nn.Module):
 
         # 4. Scene fusion + GRU
         self.scene_fuse = nn.Sequential(
-            nn.Linear(64 + 48 + 32, scene_dim),
+            nn.Linear(ray_out_dim + ent_out_dim + 32, scene_dim),
             nn.LayerNorm(scene_dim),
             nn.SiLU(),
         )
@@ -178,6 +197,104 @@ class DoomPolicy(nn.Module):
         self.actor = nn.Linear(head_in, NUM_ACTIONS)
         self.critic = nn.Linear(head_in, 1)
 
+    @staticmethod
+    def _pair_cat_logits(logits: torch.Tensor, i1: int, i2: int) -> torch.Tensor:
+        zero = torch.zeros_like(logits[..., :1])
+        return torch.cat([zero, logits[..., i1 : i1 + 1], logits[..., i2 : i2 + 1]], dim=-1)
+
+    @classmethod
+    def action_log_prob_and_entropy(
+        cls,
+        logits: torch.Tensor,
+        actions: torch.Tensor,
+        action_mode: str = "bernoulli",
+        weapon_switch_allowed: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Compute total log_prob (...,), total entropy (...,), and per-head entropy (..., H)."""
+        if action_mode == "bernoulli":
+            dist = torch.distributions.Bernoulli(logits=logits)
+            lp = dist.log_prob(actions).sum(dim=-1)
+            ent_h = dist.entropy()
+            return lp, ent_h.sum(dim=-1), ent_h
+
+        if action_mode == "factored":
+            lps = []
+            ents = []
+            for i1, i2 in ((0, 1), (2, 3), (4, 5)):
+                cat_dist = torch.distributions.Categorical(logits=cls._pair_cat_logits(logits, i1, i2))
+                a1 = actions[..., i1] > 0.5
+                a2 = actions[..., i2] > 0.5
+                choice = torch.where(a1, 1, torch.where(a2, 2, 0))
+                lps.append(cat_dist.log_prob(choice))
+                ents.append(cat_dist.entropy())
+            b_dist = torch.distributions.Bernoulli(logits=logits[..., 6:9])
+            b_lp = b_dist.log_prob(actions[..., 6:9])
+            b_ent = b_dist.entropy()
+            if weapon_switch_allowed is not None:
+                m = weapon_switch_allowed.to(b_lp.dtype)
+                b_lp = torch.cat([b_lp[..., :2], b_lp[..., 2:3] * m.unsqueeze(-1)], dim=-1)
+                b_ent = torch.cat([b_ent[..., :2], b_ent[..., 2:3] * m.unsqueeze(-1)], dim=-1)
+            total_lp = torch.stack(lps, dim=-1).sum(dim=-1) + b_lp.sum(dim=-1)
+            per_head_ent = torch.cat([torch.stack(ents, dim=-1), b_ent], dim=-1)
+            return total_lp, per_head_ent.sum(dim=-1), per_head_ent
+
+        raise ValueError(f"Unknown action_mode: {action_mode}")
+
+    @classmethod
+    def sample_action(
+        cls,
+        logits: torch.Tensor,
+        action_mode: str = "bernoulli",
+        deterministic: bool = False,
+        generator: torch.Generator | None = None,
+        weapon_switch_allowed: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Sample (..., 9) binary actions + log_prob + greedy_match_frac from logits (..., 9)."""
+        if action_mode == "bernoulli":
+            probs = torch.sigmoid(logits)
+            greedy = (probs > 0.5).to(torch.float32)
+            if deterministic:
+                act = greedy
+            else:
+                act = torch.bernoulli(probs, generator=generator)
+            dist = torch.distributions.Bernoulli(logits=logits)
+            lp = dist.log_prob(act).sum(dim=-1)
+            match = (act == greedy).to(torch.float32).mean(dim=-1)
+            return act, lp, match
+
+        if action_mode == "factored":
+            act = torch.zeros_like(logits, dtype=torch.float32)
+            matches = []
+            for i1, i2 in ((0, 1), (2, 3), (4, 5)):
+                cat_logits = cls._pair_cat_logits(logits, i1, i2)
+                cat_probs = F.softmax(cat_logits, dim=-1)
+                greedy_c = cat_probs.argmax(dim=-1)
+                if deterministic:
+                    choice = greedy_c
+                else:
+                    flat_probs = cat_probs.reshape(-1, 3)
+                    choice = torch.multinomial(flat_probs, num_samples=1, generator=generator).reshape(cat_probs.shape[:-1])
+                act[..., i1] = (choice == 1).to(torch.float32)
+                act[..., i2] = (choice == 2).to(torch.float32)
+                matches.append((choice == greedy_c).to(torch.float32))
+            b_probs = torch.sigmoid(logits[..., 6:9])
+            b_greedy = (b_probs > 0.5).to(torch.float32)
+            b_act = b_greedy if deterministic else torch.bernoulli(b_probs, generator=generator)
+            if weapon_switch_allowed is not None:
+                m = weapon_switch_allowed.to(b_act.dtype)
+                b_act[..., 2] = b_act[..., 2] * m
+                b_greedy[..., 2] = b_greedy[..., 2] * m
+            act[..., 6:9] = b_act
+            for j in range(3):
+                matches.append((b_act[..., j] == b_greedy[..., j]).to(torch.float32))
+            lp, _, _ = cls.action_log_prob_and_entropy(
+                logits, act, action_mode="factored", weapon_switch_allowed=weapon_switch_allowed
+            )
+            match = torch.stack(matches, dim=-1).mean(dim=-1)
+            return act, lp, match
+
+        raise ValueError(f"Unknown action_mode: {action_mode}")
+
     def init_state(self, batch_size: int, device: torch.device | str) -> PolicyState:
         return PolicyState(
             h=torch.zeros(batch_size, self.hidden_dim, device=device),
@@ -189,22 +306,35 @@ class DoomPolicy(nn.Module):
         """Encode flattened/batched observations (N, ...) -> (scene_emb, key_inventory)."""
         # Rays: (N, 64)
         r_emb = self.ray_type_emb(obs["rays_type"])  # (N, 64, 12)
-        r_in = torch.cat([obs["rays_dist"].unsqueeze(-1), r_emb], dim=-1).transpose(1, 2)  # (N, 13, 64)
-        r_feat = self.ray_cnn(r_in)  # (N, 64, 16)
-        r_pool = torch.cat([r_feat.mean(dim=-1), r_feat.amax(dim=-1)], dim=-1)  # (N, 128)
-        ray_vec = F.silu(self.ray_proj(r_pool))  # (N, 64)
+        r_cat = torch.cat([obs["rays_dist"].unsqueeze(-1), r_emb], dim=-1)  # (N, 64, 13)
+        r_in = r_cat.transpose(1, 2)  # (N, 13, 64)
+        r_feat = self.ray_cnn(r_in)
+        if self.angular_rays:
+            # Keep 8 angular bins + exact front 3 rays (-1, 0, +1)
+            front_rays = torch.cat([r_cat[:, 63:64, :], r_cat[:, 0:2, :]], dim=1).reshape(r_cat.size(0), -1)
+            r_pool = torch.cat([r_feat.reshape(r_feat.size(0), -1), front_rays], dim=-1)
+        else:
+            r_pool = torch.cat([r_feat.mean(dim=-1), r_feat.amax(dim=-1)], dim=-1)  # (N, 128)
+        ray_vec = F.silu(self.ray_proj(r_pool))
 
         # Entities: (N, 32, 5), mask: (N, 32)
         e_emb = self.ent_type_emb(obs["ent_type"])  # (N, 32, 12)
         e_in = torch.cat([obs["ent_feat"], e_emb], dim=-1)
         e_h = self.ent_mlp(e_in)  # (N, 32, 48)
         mask = obs["ent_mask"]  # (N, 32)
-        logits = self.ent_attn(e_h).squeeze(-1)  # (N, 32)
-        logits = logits.masked_fill(mask <= 0.5, -1e9)
-        attn = F.softmax(logits, dim=-1) * mask
-        # Zero out completely when no visible entities
         has_ent = (mask.sum(dim=-1, keepdim=True) > 0.5).float()
-        ent_vec = torch.bmm(attn.unsqueeze(1), e_h).squeeze(1) * has_ent  # (N, 48)
+        if self.angular_rays:
+            logits = self.ent_attn(e_h).transpose(1, 2)  # (N, 2, 32)
+            logits = logits.masked_fill(mask.unsqueeze(1) <= 0.5, -1e9)
+            attn = F.softmax(logits, dim=-1) * mask.unsqueeze(1)
+            pooled = torch.bmm(attn, e_h).reshape(e_h.size(0), -1) * has_ent  # (N, 96)
+            nearest = e_in[:, 0, :] * mask[:, 0:1]  # (N, 17)
+            ent_vec = torch.cat([pooled, nearest], dim=-1)
+        else:
+            logits = self.ent_attn(e_h).squeeze(-1)  # (N, 32)
+            logits = logits.masked_fill(mask <= 0.5, -1e9)
+            attn = F.softmax(logits, dim=-1) * mask
+            ent_vec = torch.bmm(attn.unsqueeze(1), e_h).squeeze(1) * has_ent  # (N, 48)
 
         # Vitals: (N, 17)
         v_raw = obs["vitals"]

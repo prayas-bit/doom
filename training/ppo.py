@@ -67,8 +67,35 @@ def train(args: argparse.Namespace) -> None:
     train_maps = [m for m in manifest if m["split"] == "train"]
     heldout_maps = [m for m in manifest if m["split"] == "heldout"]
 
+    if args.include_two_rooms:
+        train_maps.append({
+            "name": "two_rooms",
+            "family": "starter_two_rooms",
+            "split": "train",
+            "wad": str(ROOT / "maps" / "two_rooms.wad"),
+            "map_name": "MAP01",
+            "episode_ticks": 2100,
+        })
+
+    if args.extra_vizdoom:
+        import os
+        import vizdoom as vzd
+        for sc_name, ticks in (("deadly_corridor.wad", 2100), ("defend_the_center.wad", 1400), ("my_way_home.wad", 2100)):
+            train_maps.append({
+                "name": f"vzd_{sc_name[:-4]}",
+                "family": "vizdoom_builtin",
+                "split": "train",
+                "wad": os.path.join(vzd.scenarios_path, sc_name),
+                "map_name": "MAP01",
+                "episode_ticks": ticks,
+            })
+
     config = {
         "use_memory": args.use_memory,
+        "angular_rays": args.angular_rays,
+        "action_mode": args.action_mode,
+        "mask_weapon_switch": args.mask_weapon_switch,
+        "ent_coef": args.ent_coef,
         "hidden_dim": args.hidden_dim,
         "scene_dim": args.scene_dim,
         "num_slots": args.num_slots,
@@ -87,6 +114,7 @@ def train(args: argparse.Namespace) -> None:
         num_slots=args.num_slots,
         mem_dim=args.mem_dim,
         use_memory=args.use_memory,
+        angular_rays=args.angular_rays,
     ).to(args.device)
     optimizer = torch.optim.Adam(policy.parameters(), lr=args.lr, eps=1e-5)
 
@@ -126,6 +154,7 @@ def train(args: argparse.Namespace) -> None:
             roll_rew = []
             roll_done_in = []
             roll_done_out = []
+            roll_argmax = []
             roll_states: list[PolicyState] = []
 
             chunk_len = args.seq_len
@@ -139,15 +168,17 @@ def train(args: argparse.Namespace) -> None:
 
                 with torch.no_grad():
                     logits, val, state = policy.forward_step(t_obs, state)
-                    dist = torch.distributions.Bernoulli(logits=logits)
-                    act = dist.sample()
-                    logp = dist.log_prob(act).sum(dim=-1)
+                    w_mask = (t_obs["vitals"][:, 3] <= 0.5) if args.mask_weapon_switch else None
+                    act, logp, argmax_m = policy.sample_action(
+                        logits, action_mode=args.action_mode, weapon_switch_allowed=w_mask
+                    )
 
                 for k in roll_obs:
                     roll_obs[k].append(t_obs[k])
                 roll_act.append(act)
                 roll_logp.append(logp)
                 roll_val.append(val)
+                roll_argmax.append(argmax_m)
                 roll_done_in.append(d_in)
 
                 act_np = act.to(torch.int8).cpu().numpy()
@@ -197,7 +228,7 @@ def train(args: argparse.Namespace) -> None:
             mb_size = max(1, n_seq // args.num_minibatches)
 
             policy.train()
-            pg_losses, vf_losses, ent_vals = [], [], []
+            pg_losses, vf_losses, ent_vals, kls, clips, head_ents = [], [], [], [], [], []
             for _ in range(args.ppo_epochs):
                 perm = torch.randperm(n_seq, device=args.device)
                 for start in range(0, n_seq, mb_size):
@@ -206,11 +237,14 @@ def train(args: argparse.Namespace) -> None:
                     mb_state = PolicyState(init_h[idx], init_mk[idx], init_mv[idx])
 
                     logits, val, _ = policy.forward_sequence(mb_obs, seq_done[idx], mb_state)
-                    dist = torch.distributions.Bernoulli(logits=logits)
-                    new_logp = dist.log_prob(seq_act[idx]).sum(dim=-1)
-                    entropy = dist.entropy().sum(dim=-1).mean()
+                    w_mask = (mb_obs["vitals"][..., 3] <= 0.5) if args.mask_weapon_switch else None
+                    new_logp, ent_tot, ent_h = policy.action_log_prob_and_entropy(
+                        logits, seq_act[idx], action_mode=args.action_mode, weapon_switch_allowed=w_mask
+                    )
+                    entropy = ent_tot.mean()
 
-                    ratio = torch.exp(new_logp - seq_logp[idx])
+                    log_ratio = new_logp - seq_logp[idx]
+                    ratio = torch.exp(log_ratio)
                     surr1 = ratio * seq_adv[idx]
                     surr2 = torch.clamp(ratio, 1.0 - args.clip_eps, 1.0 + args.clip_eps) * seq_adv[idx]
                     pg_loss = -torch.min(surr1, surr2).mean()
@@ -224,27 +258,54 @@ def train(args: argparse.Namespace) -> None:
                     nn.utils.clip_grad_norm_(policy.parameters(), 0.5)
                     optimizer.step()
 
+                    with torch.no_grad():
+                        approx_kl = float((seq_logp[idx] - new_logp).mean().item())
+                        clip_frac = float(((ratio - 1.0).abs() > args.clip_eps).float().mean().item())
+                        head_ents.append(ent_h.mean(dim=(0, 1)).cpu().numpy())
+
                     pg_losses.append(float(pg_loss.item()))
                     vf_losses.append(float(vf_loss.item()))
                     ent_vals.append(float(entropy.item()))
+                    kls.append(approx_kl)
+                    clips.append(clip_frac)
 
             global_step += steps_per_update
             elapsed = time.perf_counter() - t_start
             sps = (global_step - start_step) / max(1e-6, elapsed)
+            argmax_prop = float(torch.stack(roll_argmax).mean().item())
+            last_ppo_stats = {
+                "pg_loss": float(np.mean(pg_losses)),
+                "vf_loss": float(np.mean(vf_losses)),
+                "entropy": float(np.mean(ent_vals)),
+                "approx_kl": float(np.mean(kls)),
+                "clip_fraction": float(np.mean(clips)),
+                "argmax_action_prop": argmax_prop,
+                "entropy_per_head": [round(float(x), 4) for x in np.mean(head_ents, axis=0)],
+            }
 
             if upd % args.log_every == 0 or upd == num_updates:
                 tr_exit = float(np.mean([e["exit_reached"] for e in recent_eps])) if recent_eps else 0.0
                 tr_keys = float(np.mean([e["keys"] for e in recent_eps])) if recent_eps else 0.0
                 print(
                     f"[step {global_step:7d}/{args.total_steps}] sps={sps:.0f} "
-                    f"pg={np.mean(pg_losses):.3f} vf={np.mean(vf_losses):.3f} ent={np.mean(ent_vals):.2f} "
+                    f"pg={last_ppo_stats['pg_loss']:.3f} vf={last_ppo_stats['vf_loss']:.3f} "
+                    f"ent={last_ppo_stats['entropy']:.2f} kl={last_ppo_stats['approx_kl']:.4f} "
+                    f"clip={last_ppo_stats['clip_fraction']:.2f} argmax={argmax_prop:.3f} "
                     f"train_exit={tr_exit:.2%} train_keys={tr_keys:.2f}",
                     flush=True,
                 )
 
             if upd % args.eval_every == 0 or upd == num_updates:
-                eval_m = evaluate_policy(policy, heldout_maps, device=args.device, seeds_per_map=2)
+                eval_m = evaluate_policy(
+                    policy,
+                    heldout_maps,
+                    device=args.device,
+                    seeds_per_map=2,
+                    action_mode=args.action_mode,
+                    mask_weapon_switch=args.mask_weapon_switch,
+                )
                 eval_m["step"] = global_step
+                eval_m["ppo"] = last_ppo_stats
                 history.append(eval_m)
                 print(
                     f"  >> HELDOUT @ {global_step}: exit={eval_m['exit_rate']:.2%} "
@@ -280,8 +341,13 @@ if __name__ == "__main__":
     ap.add_argument("--manifest", default=str(ROOT / "training" / "wads" / "manifest.json"))
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--use-memory", action=argparse.BooleanOptionalAction, default=True)
+    ap.add_argument("--angular-rays", action=argparse.BooleanOptionalAction, default=True)
+    ap.add_argument("--action-mode", choices=("factored", "bernoulli"), default="factored")
+    ap.add_argument("--mask-weapon-switch", action=argparse.BooleanOptionalAction, default=True)
+    ap.add_argument("--include-two-rooms", action=argparse.BooleanOptionalAction, default=True)
+    ap.add_argument("--extra-vizdoom", action="store_true", help="Include ViZDoom built-in scenario WADs in train")
     ap.add_argument("--total-steps", type=int, default=160000)
-    ap.add_argument("--num-envs", type=int, default=8)
+    ap.add_argument("--num-envs", type=int, default=12)
     ap.add_argument("--rollout-len", type=int, default=128)
     ap.add_argument("--seq-len", type=int, default=32)
     ap.add_argument("--num-minibatches", type=int, default=4)
@@ -289,7 +355,7 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--clip-eps", type=float, default=0.2)
     ap.add_argument("--vf-coef", type=float, default=0.5)
-    ap.add_argument("--ent-coef", type=float, default=0.015)
+    ap.add_argument("--ent-coef", type=float, default=0.002)
     ap.add_argument("--hidden-dim", type=int, default=128)
     ap.add_argument("--scene-dim", type=int, default=128)
     ap.add_argument("--num-slots", type=int, default=16)
@@ -298,6 +364,6 @@ if __name__ == "__main__":
     ap.add_argument("--log-every", type=int, default=5)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--device", default="cpu")
-    ap.add_argument("--torch-threads", type=int, default=4)
+    ap.add_argument("--torch-threads", type=int, default=12)
     ap.add_argument("--resume", default="")
     train(ap.parse_args())

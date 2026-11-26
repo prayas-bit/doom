@@ -1,0 +1,13 @@
+Validating /tmp/doom_cand_b  (contract 1.0.0-draft)
+
+ [33m![0m Repository size: not a git repository; measuring all files (excluding .venv)
+ [32m✓[0m Repository size (tracked files): 619.1 KB of 1.0 GB
+ [32m✓[0m requirements.txt: no extra packages
+ [32m✓[0m DoomAgent interface: __init__, reset, act
+ [32m✓[0m CPU limit: agent pinned to 1 CPU (core 15), like the evaluation sandbox
+ [32m✓[0m Initialization: 1.7s (limit 60s) on device 'cpu'
+ [32m✓[0m Episode on 'two_rooms.wad:MAP01': 525 steps, tick cap, agent time 3.6s of 21.0s budget, 4.6s wall-clock
+ [32m✓[0m Step latency 'two_rooms.wad:MAP01': first 20 ms, p50 6.6 ms, p99 15.1 ms, max 20 ms
+ [32m✓[0m Peak RAM: 246 MB resident (limit 8192 MB, including files written to /tmp)
+
+[32mPASSED[0m with 1 warning(s).

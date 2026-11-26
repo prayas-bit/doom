@@ -1,9 +1,11 @@
-"""Training-only reward shaping using DoomEnv.privileged_state().
+"""Training-only reward shaping using DoomEnv.privileged_state() and official observations.
 
 Follows the hackathon rules:
 - Exit and progression (keys, doors, locked doors) are the primary signals.
 - Spatial novelty is capped per episode so spinning/farming cannot pay.
 - Necessary backtracking is never penalized.
+- Optional action-alignment shaping (training only) penalizes pointless USE spam and
+  rewards firing/aiming when an enemy is in the front cone.
 """
 
 from __future__ import annotations
@@ -32,7 +34,14 @@ class EpisodeRewardShaper:
         self.prev_dmg = float(priv["damage_taken"])
         self.init_ceil = None if priv["sector_ceiling"] is None else priv["sector_ceiling"].copy()
 
-    def shape(self, priv: dict, terminated: bool, truncated: bool) -> tuple[float, dict]:
+    def shape(
+        self,
+        priv: dict,
+        terminated: bool,
+        truncated: bool,
+        obs_before: dict | None = None,
+        action: np.ndarray | None = None,
+    ) -> tuple[float, dict]:
         r = -0.002  # small time step cost
 
         # 1. Exit / Death
@@ -60,10 +69,10 @@ class EpisodeRewardShaper:
                     if ceil[sid] > self.init_ceil[sid] + 8.0:
                         self.opened_doors.add(sid)
                         if locks[sid] > 0:
-                            r += 2.0
+                            r += 2.5
                             unlocked_now += 1
                         else:
-                            r += 0.4
+                            r += 1.0
                             doors_now += 1
 
         # 4. Capped spatial novelty (no penalty for backtracking!)
@@ -76,13 +85,24 @@ class EpisodeRewardShaper:
         # 5. Combat & damage
         dkills = int(priv["kills"]) - self.prev_kills
         if dkills > 0:
-            r += 0.25 * dkills
+            r += 0.50 * dkills
         self.prev_kills = int(priv["kills"])
 
         ddmg = max(0.0, float(priv["damage_taken"]) - self.prev_dmg)
         if ddmg > 0:
             r -= 0.005 * ddmg
         self.prev_dmg = float(priv["damage_taken"])
+
+        # 6. Training-only anti-USE-spam shaping (non-farmable: no positive per-step bonus!)
+        if obs_before is not None and action is not None:
+            r_types = obs_before["rays_type"] if "rays_type" in obs_before else obs_before["rays"]["hit_type"]
+            r_dists = obs_before["rays_dist"] if "rays_dist" in obs_before else obs_before["rays"]["distance"]
+            front_idx = (62, 63, 0, 1, 2)
+            door_ahead = any(
+                int(r_types[i]) in (2, 3) and float(r_dists[i]) * 1024.0 <= 112.0 for i in front_idx
+            )
+            if int(action[7]) == 1 and not door_ahead:
+                r -= 0.015  # penalize spamming USE away from doors; opening door pays +1.0/+2.5 once
 
         metrics = {
             "new_keys": new_keys,

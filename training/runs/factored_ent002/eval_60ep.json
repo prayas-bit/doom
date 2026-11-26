@@ -1,0 +1,152 @@
+{
+  "baseline_sampled": {
+    "num_maps": 12,
+    "num_episodes": 60,
+    "exit_rate": 0.23333333333333334,
+    "survival_rate": 0.3333333333333333,
+    "mean_kills": 0.43333333333333335,
+    "mean_keys": 0.4666666666666667,
+    "mean_doors": 1.0666666666666667,
+    "mean_cells": 29.083333333333332,
+    "selection_score": 5.7875,
+    "diag_episodes": 18,
+    "diag_unlock_rate": 0.8333333333333334,
+    "diag_exit_rate": 0.5555555555555556,
+    "latency_mean_ms": 1.358887965563119,
+    "latency_p95_ms": 2.5283409995608963,
+    "by_family": {
+      "heldout_cross_arena": {
+        "exits": 2,
+        "n": 15,
+        "surv": 2,
+        "kills": 8,
+        "keys": 0,
+        "cells": 21.4
+      },
+      "heldout_key_backtrack": {
+        "exits": 9,
+        "n": 15,
+        "surv": 13,
+        "kills": 0,
+        "keys": 15,
+        "cells": 41.7
+      },
+      "heldout_l_gauntlet": {
+        "exits": 3,
+        "n": 15,
+        "surv": 4,
+        "kills": 12,
+        "keys": 13,
+        "cells": 34.2
+      },
+      "heldout_s_maze": {
+        "exits": 0,
+        "n": 15,
+        "surv": 1,
+        "kills": 6,
+        "keys": 0,
+        "cells": 19.0
+      }
+    }
+  },
+  "factored_sampled": {
+    "num_maps": 12,
+    "num_episodes": 60,
+    "exit_rate": 0.18333333333333332,
+    "survival_rate": 0.5166666666666667,
+    "mean_kills": 0.75,
+    "mean_keys": 0.5,
+    "mean_doors": 1.0666666666666667,
+    "mean_cells": 30.3,
+    "selection_score": 5.414999999999999,
+    "diag_episodes": 15,
+    "diag_unlock_rate": 0.9333333333333333,
+    "diag_exit_rate": 0.4666666666666667,
+    "latency_mean_ms": 3.1938201906504196,
+    "latency_p95_ms": 5.809784997836687,
+    "by_family": {
+      "heldout_cross_arena": {
+        "exits": 3,
+        "n": 15,
+        "surv": 4,
+        "kills": 15,
+        "keys": 0,
+        "cells": 24.1
+      },
+      "heldout_key_backtrack": {
+        "exits": 7,
+        "n": 15,
+        "surv": 15,
+        "kills": 1,
+        "keys": 15,
+        "cells": 36.3
+      },
+      "heldout_l_gauntlet": {
+        "exits": 0,
+        "n": 15,
+        "surv": 3,
+        "kills": 14,
+        "keys": 15,
+        "cells": 34.8
+      },
+      "heldout_s_maze": {
+        "exits": 1,
+        "n": 15,
+        "surv": 9,
+        "kills": 15,
+        "keys": 0,
+        "cells": 26.1
+      }
+    }
+  },
+  "factored_greedy": {
+    "num_maps": 12,
+    "num_episodes": 60,
+    "exit_rate": 0.03333333333333333,
+    "survival_rate": 0.7666666666666667,
+    "mean_kills": 0.6833333333333333,
+    "mean_keys": 0.25,
+    "mean_doors": 0.23333333333333334,
+    "mean_cells": 17.233333333333334,
+    "selection_score": 1.9283333333333335,
+    "diag_episodes": 15,
+    "diag_unlock_rate": 0.0,
+    "diag_exit_rate": 0.0,
+    "latency_mean_ms": 2.7653288150972353,
+    "latency_p95_ms": 5.151129997102544,
+    "by_family": {
+      "heldout_cross_arena": {
+        "exits": 2,
+        "n": 15,
+        "surv": 3,
+        "kills": 23,
+        "keys": 0,
+        "cells": 26.4
+      },
+      "heldout_key_backtrack": {
+        "exits": 0,
+        "n": 15,
+        "surv": 15,
+        "kills": 0,
+        "keys": 15,
+        "cells": 15.0
+      },
+      "heldout_l_gauntlet": {
+        "exits": 0,
+        "n": 15,
+        "surv": 15,
+        "kills": 0,
+        "keys": 0,
+        "cells": 8.0
+      },
+      "heldout_s_maze": {
+        "exits": 0,
+        "n": 15,
+        "surv": 13,
+        "kills": 18,
+        "keys": 0,
+        "cells": 19.5
+      }
+    }
+  }
+}

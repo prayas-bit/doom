@@ -1,0 +1,154 @@
+{
+  "wiring": {
+    "weights_path": "/home/shivam/Documents/Doommaxxing/submission/weights/model.pt",
+    "weights_sha256": "fdac2d357ac930651aae694d331d5a27a491212f213bf046bdf2244f6536d3b3",
+    "source_ckpt_path": "/home/shivam/Documents/Doommaxxing/training/runs/gru_baseline/best.pt",
+    "source_ckpt_sha256": "d8adae7db4024977a1c22f5e8528a0cc91467911435d059b0e00a81302525bbe",
+    "train_infer_tensor_parity": true,
+    "recurrent_state_persists": true,
+    "recurrent_state_resets_to_zero": true,
+    "frame_skip": 4,
+    "buttons": [
+      "MOVE_FORWARD",
+      "MOVE_BACKWARD",
+      "MOVE_LEFT",
+      "MOVE_RIGHT",
+      "TURN_LEFT",
+      "TURN_RIGHT",
+      "ATTACK",
+      "USE",
+      "SELECT_NEXT_WEAPON"
+    ],
+    "entity_types": [
+      "pad",
+      "enemy_melee",
+      "enemy_hitscan",
+      "enemy_projectile",
+      "projectile",
+      "health",
+      "armor",
+      "ammo",
+      "weapon",
+      "key",
+      "barrel",
+      "other"
+    ],
+    "ray_hit_types": [
+      "none",
+      "wall",
+      "door",
+      "locked_door",
+      "enemy",
+      "item"
+    ]
+  },
+  "training_config": {
+    "use_memory": false,
+    "hidden_dim": 128,
+    "scene_dim": 128,
+    "num_slots": 16,
+    "mem_dim": 64,
+    "seed": 42,
+    "total_steps": 163840,
+    "num_envs": 8,
+    "rollout_len": 128,
+    "seq_len": 32,
+    "lr": 0.0003
+  },
+  "checkpoint_step": 122880,
+  "checkpoint_eval_metrics": {
+    "num_maps": 12,
+    "num_episodes": 24,
+    "exit_rate": 0.3333333333333333,
+    "survival_rate": 0.4583333333333333,
+    "mean_kills": 0.625,
+    "mean_keys": 0.4166666666666667,
+    "mean_doors": 1.1666666666666667,
+    "mean_cells": 28.833333333333332,
+    "selection_score": 6.7749999999999995,
+    "diag_episodes": 7,
+    "diag_unlock_rate": 0.7142857142857143,
+    "diag_exit_rate": 0.5714285714285714,
+    "latency_mean_ms": 1.5958188937743611,
+    "latency_p95_ms": 2.330070001335116,
+    "step": 122880
+  },
+  "inference_head_stats": {
+    "greedy": {
+      "MOVE_FORWARD": {
+        "mean_prob": 0.4435,
+        "mean_entropy_nats": 0.5831
+      },
+      "MOVE_BACKWARD": {
+        "mean_prob": 0.3477,
+        "mean_entropy_nats": 0.6385
+      },
+      "MOVE_LEFT": {
+        "mean_prob": 0.3568,
+        "mean_entropy_nats": 0.627
+      },
+      "MOVE_RIGHT": {
+        "mean_prob": 0.8615,
+        "mean_entropy_nats": 0.3572
+      },
+      "TURN_LEFT": {
+        "mean_prob": 0.2347,
+        "mean_entropy_nats": 0.5195
+      },
+      "TURN_RIGHT": {
+        "mean_prob": 0.6314,
+        "mean_entropy_nats": 0.6539
+      },
+      "ATTACK": {
+        "mean_prob": 0.4914,
+        "mean_entropy_nats": 0.6839
+      },
+      "USE": {
+        "mean_prob": 0.5272,
+        "mean_entropy_nats": 0.6879
+      },
+      "SELECT_NEXT_WEAPON": {
+        "mean_prob": 0.4235,
+        "mean_entropy_nats": 0.6749
+      }
+    },
+    "sampled": {
+      "MOVE_FORWARD": {
+        "mean_prob": 0.6268,
+        "mean_entropy_nats": 0.5459
+      },
+      "MOVE_BACKWARD": {
+        "mean_prob": 0.2784,
+        "mean_entropy_nats": 0.5842
+      },
+      "MOVE_LEFT": {
+        "mean_prob": 0.4089,
+        "mean_entropy_nats": 0.652
+      },
+      "MOVE_RIGHT": {
+        "mean_prob": 0.83,
+        "mean_entropy_nats": 0.4043
+      },
+      "TURN_LEFT": {
+        "mean_prob": 0.2466,
+        "mean_entropy_nats": 0.5168
+      },
+      "TURN_RIGHT": {
+        "mean_prob": 0.6501,
+        "mean_entropy_nats": 0.6405
+      },
+      "ATTACK": {
+        "mean_prob": 0.4393,
+        "mean_entropy_nats": 0.6788
+      },
+      "USE": {
+        "mean_prob": 0.4802,
+        "mean_entropy_nats": 0.6867
+      },
+      "SELECT_NEXT_WEAPON": {
+        "mean_prob": 0.4255,
+        "mean_entropy_nats": 0.67
+      }
+    }
+  }
+}

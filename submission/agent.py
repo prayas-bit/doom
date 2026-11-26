@@ -27,9 +27,12 @@ class DoomAgent:
             num_slots=int(cfg.get("num_slots", 16)),
             mem_dim=int(cfg.get("mem_dim", 64)),
             use_memory=bool(cfg.get("use_memory", True)),
+            angular_rays=bool(cfg.get("angular_rays", False)),
         ).to(self.device)
         self.policy.load_state_dict(ckpt["model_state"])
         self.policy.eval()
+        self.action_mode = str(cfg.get("action_mode", "bernoulli"))
+        self.mask_weapon_switch = bool(cfg.get("mask_weapon_switch", False))
         self.state: PolicyState | None = None
 
     def reset(self) -> None:
@@ -41,6 +44,11 @@ class DoomAgent:
         with torch.no_grad():
             t_obs = obs_to_tensors(observation, self.device)
             logits, _, self.state = self.policy.forward_step(t_obs, self.state)
-            probs = torch.sigmoid(logits[0])
-            action = torch.bernoulli(probs).to(torch.int8).cpu().numpy()
+            w_mask = None
+            if self.mask_weapon_switch:
+                w_mask = (t_obs["vitals"][0, 3] <= 0.5)
+            act, _, _ = self.policy.sample_action(
+                logits[0], action_mode=self.action_mode, weapon_switch_allowed=w_mask
+            )
+            action = act.to(torch.int8).cpu().numpy()
         return action

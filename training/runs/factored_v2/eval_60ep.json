@@ -1,0 +1,102 @@
+{
+  "sampled": {
+    "num_maps": 12,
+    "num_episodes": 60,
+    "exit_rate": 0.4,
+    "survival_rate": 0.8333333333333334,
+    "mean_kills": 1.35,
+    "mean_keys": 0.45,
+    "mean_doors": 1.0166666666666666,
+    "mean_cells": 33.416666666666664,
+    "selection_score": 7.5875,
+    "diag_episodes": 18,
+    "diag_unlock_rate": 0.8333333333333334,
+    "diag_exit_rate": 0.8888888888888888,
+    "latency_mean_ms": 3.187143561846486,
+    "latency_p95_ms": 5.948133999481797,
+    "by_family": {
+      "heldout_cross_arena": {
+        "exits": 5,
+        "n": 15,
+        "surv": 8,
+        "kills": 22,
+        "keys": 0,
+        "cells": 29.5
+      },
+      "heldout_key_backtrack": {
+        "exits": 13,
+        "n": 15,
+        "surv": 15,
+        "kills": 13,
+        "keys": 15,
+        "cells": 41.7
+      },
+      "heldout_l_gauntlet": {
+        "exits": 5,
+        "n": 15,
+        "surv": 12,
+        "kills": 22,
+        "keys": 12,
+        "cells": 35.9
+      },
+      "heldout_s_maze": {
+        "exits": 1,
+        "n": 15,
+        "surv": 15,
+        "kills": 24,
+        "keys": 0,
+        "cells": 26.6
+      }
+    }
+  },
+  "greedy": {
+    "num_maps": 12,
+    "num_episodes": 60,
+    "exit_rate": 0.06666666666666667,
+    "survival_rate": 0.75,
+    "mean_kills": 1.0333333333333334,
+    "mean_keys": 0.4,
+    "mean_doors": 0.5,
+    "mean_cells": 26.516666666666666,
+    "selection_score": 3.2925000000000004,
+    "diag_episodes": 21,
+    "diag_unlock_rate": 0.0,
+    "diag_exit_rate": 0.0,
+    "latency_mean_ms": 2.7982190720443443,
+    "latency_p95_ms": 5.355704000976402,
+    "by_family": {
+      "heldout_cross_arena": {
+        "exits": 4,
+        "n": 15,
+        "surv": 10,
+        "kills": 28,
+        "keys": 0,
+        "cells": 34.1
+      },
+      "heldout_key_backtrack": {
+        "exits": 0,
+        "n": 15,
+        "surv": 15,
+        "kills": 0,
+        "keys": 15,
+        "cells": 23.0
+      },
+      "heldout_l_gauntlet": {
+        "exits": 0,
+        "n": 15,
+        "surv": 5,
+        "kills": 14,
+        "keys": 9,
+        "cells": 25.0
+      },
+      "heldout_s_maze": {
+        "exits": 0,
+        "n": 15,
+        "surv": 15,
+        "kills": 20,
+        "keys": 0,
+        "cells": 23.9
+      }
+    }
+  }
+}
