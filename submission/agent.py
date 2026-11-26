@@ -13,6 +13,9 @@ SUBMISSION_DIR = Path(__file__).resolve().parent
 WEIGHTS_PATH = SUBMISSION_DIR / "weights" / "model.pt"
 
 
+_PISTOL_ID = 2
+
+
 class DoomAgent:
     def __init__(self, observation_space, action_space, device: str):
         self.observation_space = observation_space
@@ -34,9 +37,13 @@ class DoomAgent:
         self.action_mode = str(cfg.get("action_mode", "bernoulli"))
         self.mask_weapon_switch = bool(cfg.get("mask_weapon_switch", False))
         self.state: PolicyState | None = None
+        self._prev_use = False
+        self._prev_pistol_attack = False
 
     def reset(self) -> None:
         self.state = self.policy.init_state(1, self.device)
+        self._prev_use = False
+        self._prev_pistol_attack = False
 
     def act(self, observation: dict) -> np.ndarray:
         if self.state is None:
@@ -51,4 +58,16 @@ class DoomAgent:
                 logits[0], action_mode=self.action_mode, weapon_switch_allowed=w_mask
             )
             action = act.to(torch.int8).cpu().numpy()
+
+        # DOOM quirk 1: USE only triggers on a fresh 0 -> 1 transition.
+        if self._prev_use:
+            action[7] = 0
+        self._prev_use = bool(action[7])
+
+        # DOOM quirk 2: Holding ATTACK with the pistol spreads shots; release between shots.
+        is_pistol = round(float(observation["vitals"][2])) == _PISTOL_ID
+        if is_pistol and self._prev_pistol_attack:
+            action[6] = 0
+        self._prev_pistol_attack = bool(action[6]) and is_pistol
+
         return action

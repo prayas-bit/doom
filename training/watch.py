@@ -290,6 +290,7 @@ def main() -> None:
     ap.add_argument("--ckpt-dir", default="", help="Replay all *.pt checkpoints in a directory in sorted order")
     ap.add_argument("--deterministic", action="store_true")
     ap.add_argument("--rules", action="store_true", help="Local-only viewer heuristic: engage enemies / approach doors in sight")
+    ap.add_argument("--loop", action="store_true", help="Replay episodes in a loop until Esc or window close")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--ticks", type=int, default=2400)
     ap.add_argument("--fps", type=int, default=8)
@@ -313,7 +314,11 @@ def main() -> None:
                     break
         else:
             pol, mode = load_policy(Path(args.ckpt))
-            run_episode(env, pol, mode, Path(args.ckpt).stem, args, screen, font, clock)
+            while True:
+                if not run_episode(env, pol, mode, Path(args.ckpt).stem, args, screen, font, clock):
+                    break
+                if not args.loop:
+                    break
     finally:
         env.close()
         pygame.quit()
