@@ -292,7 +292,7 @@ def main() -> None:
     ap.add_argument("--rules", action="store_true", help="Local-only viewer heuristic: engage enemies / approach doors in sight")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--ticks", type=int, default=2400)
-    ap.add_argument("--fps", type=int, default=18)
+    ap.add_argument("--fps", type=int, default=8)
     ap.add_argument("--scale", type=int, default=4)
     args = ap.parse_args()
 
